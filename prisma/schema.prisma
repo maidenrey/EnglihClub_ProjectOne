@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TREASURER
+  BPU
+}
+
+enum MemberStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum IncomeType {
+  OPENING
+  INCOME
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+}
+
+enum ProposalType {
+  EXPENSE
+  CORRECTION
+}
+
+enum ProposalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                 String         @id @default(cuid())
+  name               String
+  email              String         @unique
+  passwordHash       String         @map("password_hash")
+  role               Role
+  totpSecret         String?        @map("totp_secret")
+  totpEnabled        Boolean        @default(false) @map("totp_enabled")
+  isActive           Boolean        @default(true) @map("is_active")
+  lastLoginAt        DateTime?      @map("last_login_at")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+  incomesCreated     Income[]       @relation("IncomeCreator")
+  incomesVoided      Income[]       @relation("IncomeVoider")
+  expensesCreated    Expense[]      @relation("ExpenseCreator")
+  expensesVoided     Expense[]      @relation("ExpenseVoider")
+  proposalsCreated   Proposal[]     @relation("ProposalCreator")
+  proposalsReviewed  Proposal[]     @relation("ProposalReviewer")
+  closings           PeriodClosing[]
+  auditLogs          AuditLog[]
+
+  @@map("users")
+}
+
+model Member {
+  id        String       @id @default(cuid())
+  idAnggota String       @unique @map("id_anggota")
+  name      String
+  batch     String
+  phone     String?
+  joinedAt  DateTime     @default(now()) @map("joined_at")
+  status    MemberStatus @default(ACTIVE)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  dues      Due[]
+
+  @@map("members")
+}
+
+model DuesPeriod {
+  id        String   @id @default(cuid())
+  name      String
+  month     String   @unique
+  amount    BigInt
+  dueDate   DateTime @map("due_date")
+  createdAt DateTime @default(now()) @map("created_at")
+  dues      Due[]
+
+  @@map("dues_periods")
+}
+
+model Due {
+  id           String        @id @default(cuid())
+  memberId     String        @map("member_id")
+  periodId     String        @map("period_id")
+  amountDue    BigInt        @map("amount_due")
+  isExempt     Boolean       @default(false) @map("is_exempt")
+  exemptReason String?       @map("exempt_reason")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  member       Member        @relation(fields: [memberId], references: [id])
+  period       DuesPeriod    @relation(fields: [periodId], references: [id])
+  payments     DuesPayment[]
+
+  @@unique([memberId, periodId])
+  @@index([periodId])
+  @@map("dues")
+}
+
+model Category {
+  id       String       @id @default(cuid())
+  name     String
+  type     CategoryType
+  isActive Boolean      @default(true) @map("is_active")
+  incomes  Income[]
+  expenses Expense[]
+
+  @@map("categories")
+}
+
+model Income {
+  id          String         @id @default(cuid())
+  type        IncomeType     @default(INCOME)
+  trxDate     DateTime       @map("trx_date")
+  amount      BigInt
+  categoryId  String         @map("category_id")
+  method      PaymentMethod  @default(CASH)
+  description String         @db.Text
+  createdBy   String         @map("created_by")
+  voidedAt    DateTime?      @map("voided_at")
+  voidedBy    String?        @map("voided_by")
+  voidReason  String?        @map("void_reason")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  category    Category       @relation(fields: [categoryId], references: [id])
+  creator     User           @relation("IncomeCreator", fields: [createdBy], references: [id])
+  voider      User?          @relation("IncomeVoider", fields: [voidedBy], references: [id])
+  allocations DuesPayment[]
+
+  @@index([trxDate])
+  @@map("incomes")
+}
+
+model Expense {
+  id           String    @id @default(cuid())
+  trxDate      DateTime  @map("trx_date")
+  amount       BigInt
+  categoryId   String    @map("category_id")
+  description  String   @db.Text
+  evidenceUrl  String    @map("evidence_url")
+  evidenceMime String    @map("evidence_mime")
+  evidenceSize Int       @map("evidence_size")
+  createdBy    String    @map("created_by")
+  voidedAt     DateTime? @map("voided_at")
+  voidedBy     String?   @map("voided_by")
+  voidReason   String?   @map("void_reason")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  category     Category  @relation(fields: [categoryId], references: [id])
+  creator      User      @relation("ExpenseCreator", fields: [createdBy], references: [id])
+  voider       User?     @relation("ExpenseVoider", fields: [voidedBy], references: [id])
+
+  @@index([trxDate])
+  @@map("expenses")
+}
+
+model DuesPayment {
+  id       String @id @default(cuid())
+  dueId    String @map("due_id")
+  incomeId String @map("income_id")
+  amount   BigInt
+  due      Due    @relation(fields: [dueId], references: [id])
+  income   Income @relation(fields: [incomeId], references: [id])
+
+  @@map("dues_payments")
+}
+
+model Proposal {
+  id          String         @id @default(cuid())
+  proposedBy  String         @map("proposed_by")
+  type        ProposalType
+  title       String
+  description String         @db.Text
+  amount      BigInt?
+  status      ProposalStatus @default(PENDING)
+  reviewedBy  String?        @map("reviewed_by")
+  reviewNote  String?        @map("review_note")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  proposer    User           @relation("ProposalCreator", fields: [proposedBy], references: [id])
+  reviewer    User?          @relation("ProposalReviewer", fields: [reviewedBy], references: [id])
+
+  @@map("proposals")
+}
+
+model PeriodClosing {
+  id            String   @id @default(cuid())
+  title         String
+  periodStart   DateTime @map("period_start")
+  periodEnd     DateTime @map("period_end")
+  systemBalance BigInt   @map("system_balance")
+  actualBalance BigInt   @map("actual_balance")
+  difference    BigInt
+  isRevised     Boolean  @default(false) @map("is_revised")
+  lastEditedAt  DateTime? @map("last_edited_at")
+  closedBy      String   @map("closed_by")
+  closedAt      DateTime @default(now()) @map("closed_at")
+  closer        User     @relation(fields: [closedBy], references: [id])
+
+  @@map("period_closings")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  action    String
+  entity    String
+  entityId  String   @map("entity_id")
+  beforeJson Json?   @map("before_json")
+  afterJson  Json?   @map("after_json")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
