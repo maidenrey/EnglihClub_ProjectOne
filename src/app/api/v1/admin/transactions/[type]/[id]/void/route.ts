@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -17,7 +18,7 @@ export async function POST(request: Request, context: Context) {
     const parsed = voidSchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Alasan void wajib diisi.", 400);
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       if (type === "income") {
         const before = await tx.income.findUnique({ where: { id }, include: { allocations: true } });
         if (!before) return { error: "NOT_FOUND" as const };

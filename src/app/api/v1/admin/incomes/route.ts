@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { failure, parsePositiveBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
     if (allocationTotal < 0n || allocationTotal > amount) return failure("INVALID_ALLOCATION", "Total alokasi tidak boleh melebihi pemasukan.", 400);
     const trxDate = new Date(parsed.data.trxDate);
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const category = await tx.category.findUnique({ where: { id: parsed.data.categoryId } });
       if (!category || category.type !== "INCOME" || !category.isActive) throw new Error("INVALID_INCOME_CATEGORY");
       const dueIds = [...new Set(allocations.map((item) => item.dueId))];

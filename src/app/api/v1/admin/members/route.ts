@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     const parsed = memberCreateSchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Data anggota tidak valid.", 400);
     const data = parsed.data;
-    const member = await prisma.$transaction(async (tx) => {
+    const member = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const created = await tx.member.create({ data: { ...data, joinedAt: data.joinedAt ? new Date(data.joinedAt) : undefined } });
       await writeAudit(tx, { userId: session.sub, action: "CREATE", entity: "Member", entityId: created.id, after: created });
       return created;
@@ -45,7 +46,7 @@ export async function PATCH(request: Request) {
     const parsed = memberPatchSchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Sertakan id anggota dan data yang valid.", 400);
     const { id, ...updates } = parsed.data;
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const before = await tx.member.findUnique({ where: { id } });
       if (!before) return null;
       const after = await tx.member.update({ where: { id }, data: { ...updates, joinedAt: updates.joinedAt ? new Date(updates.joinedAt) : undefined } });

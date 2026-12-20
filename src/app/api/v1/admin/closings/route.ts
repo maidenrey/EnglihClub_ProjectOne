@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { failure, parseSignedBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     if (actualBalance === null) return failure("INVALID_AMOUNT", "Saldo aktual tidak valid.", 400);
     const start = new Date(parsed.data.periodStart);
     const end = new Date(parsed.data.periodEnd);
-    const closing = await prisma.$transaction(async (tx) => {
+    const closing = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const systemBalance = await getCurrentBalance(tx, end);
       const created = await tx.periodClosing.create({
         data: { title: parsed.data.title, periodStart: start, periodEnd: end, systemBalance, actualBalance, difference: actualBalance - systemBalance, closedBy: session.sub },

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getAdminSession, hashPassword } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
     if (!parsed.success) return failure("INVALID_INPUT", "Data akun admin tidak valid.", 400);
     const { password, ...userData } = parsed.data;
     const passwordHash = await hashPassword(password);
-    const created = await prisma.$transaction(async (tx) => {
+    const created = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const user = await tx.user.create({
         data: { ...userData, passwordHash },
         select: { id: true, name: true, email: true, role: true, totpEnabled: true, isActive: true, lastLoginAt: true, createdAt: true },
@@ -42,7 +43,7 @@ export async function PATCH(request: Request) {
     const parsed = userPatchSchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Data status akun tidak valid.", 400);
     if (parsed.data.id === session.sub && !parsed.data.isActive) return failure("CANNOT_DISABLE_SELF", "Tidak dapat menonaktifkan akun sendiri.", 409);
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const before = await tx.user.findUnique({ where: { id: parsed.data.id }, select: { id: true, name: true, email: true, role: true, isActive: true } });
       if (!before) return null;
       const after = await tx.user.update({ where: { id: parsed.data.id }, data: { isActive: parsed.data.isActive }, select: { id: true, name: true, email: true, role: true, isActive: true } });

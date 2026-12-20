@@ -30,8 +30,8 @@ export async function GET() {
       prisma.expense.findMany({ where: { voidedAt: null }, orderBy: { trxDate: "asc" }, include: { category: { select: { name: true } } } }),
       prisma.periodClosing.findFirst({ orderBy: { closedAt: "desc" } }),
     ]);
-    const totalIncome = incomes.reduce((sum, item) => sum + item.amount, 0n);
-    const totalExpense = expenses.reduce((sum, item) => sum + item.amount, 0n);
+    const totalIncome = incomes.reduce((sum: bigint, item: { amount: bigint }) => sum + item.amount, 0n);
+    const totalExpense = expenses.reduce((sum: bigint, item: { amount: bigint }) => sum + item.amount, 0n);
     const incomeRows = incomes.map((item) => React.createElement(View, { key: item.id, style: styles.row },
       React.createElement(Text, { style: styles.cellDate }, item.trxDate.toISOString().slice(0, 10)),
       React.createElement(Text, { style: styles.cellCategory }, item.category.name),

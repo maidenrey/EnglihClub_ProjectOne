@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -20,7 +21,10 @@ export async function GET(request: Request) {
     const items = periods.map((period) => ({
       ...period,
       dues: period.dues.map((due) => {
-        const paid = due.payments.reduce((sum, payment) => sum + (payment.income.voidedAt ? 0n : payment.amount), 0n);
+        const paid = due.payments.reduce(
+          (sum: bigint, payment: { income: { voidedAt: Date | null } }) => sum + (payment.income.voidedAt ? 0n : payment.amount),
+          0n
+        );
         const status = due.isExempt ? "DIBEBASKAN" : paid === 0n ? "BELUM_BAYAR" : paid < due.amountDue ? "SEBAGIAN" : "LUNAS";
         return { ...due, paid, status, payments: undefined };
       }),
@@ -36,7 +40,7 @@ export async function POST(request: Request) {
     const parsed = periodCreateSchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Data periode iuran tidak valid.", 400);
     const amount = BigInt(parsed.data.amount);
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
       const period = await tx.duesPeriod.create({ data: { ...parsed.data, amount, dueDate: new Date(parsed.data.dueDate) } });
       const members = await tx.member.findMany({ where: { status: "ACTIVE" }, select: { id: true } });
       if (members.length) {
