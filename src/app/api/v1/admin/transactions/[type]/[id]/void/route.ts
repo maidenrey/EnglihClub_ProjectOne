@@ -18,7 +18,7 @@ export async function POST(request: Request, context: Context) {
     const parsed = voidSchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Alasan void wajib diisi.", 400);
 
-    const result = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
+    const result = await prisma.$transaction(async (tx) => {
       if (type === "income") {
         const before = await tx.income.findUnique({ where: { id }, include: { allocations: true } });
         if (!before) return { error: "NOT_FOUND" as const };

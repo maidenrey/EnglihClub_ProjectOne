@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+﻿import type { Prisma } from "@prisma/client";
 import { clearCookie, createAdminSession, decryptTotpSecret, getPreAuthUserId, setCookie } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const secret = decryptTotpSecret(user.totpSecret);
     if (!(await verifyTotp(secret, parsed.data.token))) return failure("INVALID_TOTP", "Kode TOTP salah atau kedaluwarsa.", 401);
 
-    await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
+    await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { totpEnabled: true } });
       await writeAudit(tx, { userId: user.id, action: user.totpEnabled ? "LOGIN_TOTP" : "ENABLE_TOTP", entity: "User", entityId: user.id });
     });

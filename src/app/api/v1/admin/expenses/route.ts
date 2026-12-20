@@ -1,4 +1,4 @@
-import { getAdminSession } from "@/lib/auth";
+﻿import { getAdminSession } from "@/lib/auth";
 import { failure, parsePositiveBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { markClosingsRevised } from "@/lib/closing-check";
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const amount = parsePositiveBigInt(parsed.data.amount);
     if (amount === null || amount === 0n) return failure("INVALID_AMOUNT", "Nominal harus berupa Rupiah positif.", 400);
     evidence = await uploadEvidence(file!);
-    const created = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
+    const created = await prisma.$transaction(async (tx) => {
       const category = await tx.category.findUnique({ where: { id: parsed.data.categoryId } });
       if (!category || category.type !== "EXPENSE" || !category.isActive) throw new Error("INVALID_EXPENSE_CATEGORY");
       const trxDate = new Date(parsed.data.trxDate);

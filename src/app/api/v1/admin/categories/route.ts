@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+﻿import type { Prisma } from "@prisma/client";
 import { getAdminSession } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   try {
     const parsed = categorySchema.safeParse(await request.json());
     if (!parsed.success) return failure("INVALID_INPUT", "Data kategori tidak valid.", 400);
-    const created = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
+    const created = await prisma.$transaction(async (tx) => {
       const category = await tx.category.create({ data: parsed.data });
       await writeAudit(tx, { userId: session.sub, action: "CREATE", entity: "Category", entityId: category.id, after: category });
       return category;

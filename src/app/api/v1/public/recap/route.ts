@@ -39,8 +39,8 @@ export async function GET() {
     }
     const dueStatus = dueRows.map((due) => {
       const paid = due.payments.reduce(
-        (sum: bigint, payment: { income: { voidedAt: Date | null } }) => sum + (payment.income.voidedAt ? 0n : payment.amount),
-        0n
+        (sum, payment) => sum + (payment.income.voidedAt ? 0n : payment.amount),
+        0n,
       );
       const status = due.isExempt ? "DIBEBASKAN" : paid === 0n ? "BELUM_BAYAR" : paid < due.amountDue ? "SEBAGIAN" : "LUNAS";
       return { memberId: due.member.id, name: due.member.name, batch: due.member.batch, period: due.period, amountDue: due.amountDue, paid, status, isOverdue: status !== "LUNAS" && status !== "DIBEBASKAN" && due.period.dueDate < now };

@@ -1,4 +1,4 @@
-import { getAdminSession } from "@/lib/auth";
+﻿import { getAdminSession } from "@/lib/auth";
 import { failure, parsePositiveBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     if (!parsed.success) return failure("INVALID_INPUT", "Data proposal tidak valid.", 400);
     const amount = parsed.data.amount == null ? null : parsePositiveBigInt(parsed.data.amount);
     if (parsed.data.amount != null && amount === null) return failure("INVALID_AMOUNT", "Nominal proposal tidak valid.", 400);
-    const created = await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
+    const created = await prisma.$transaction(async (tx) => {
       const proposal = await tx.proposal.create({ data: { ...parsed.data, amount, proposedBy: session.sub } });
       await writeAudit(tx, { userId: session.sub, action: "CREATE", entity: "Proposal", entityId: proposal.id, after: proposal });
       return proposal;

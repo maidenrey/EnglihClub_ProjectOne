@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+﻿import type { Prisma } from "@prisma/client";
 import { createAdminSession, createPreAuthSession, setCookie, verifyPassword } from "@/lib/auth";
 import { failure, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const valid = user?.isActive ? await verifyPassword(user.passwordHash, parsed.data.password) : false;
     if (!user || !valid) return failure("INVALID_CREDENTIALS", "Email atau kata sandi salah.", 401);
 
-    await prisma.$transaction(async (tx as Prisma.TransactionClient) => {
+    await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
       await writeAudit(tx, { userId: user.id, action: "LOGIN", entity: "User", entityId: user.id });
     });

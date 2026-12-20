@@ -22,22 +22,13 @@ export async function GET() {
       prisma.expense.findMany({ where: { voidedAt: null }, orderBy: { trxDate: "desc" }, take: 5, select: { id: true, trxDate: true, amount: true, description: true, category: { select: { name: true } } } }),
       prisma.due.findMany({ where: { isExempt: false, period: { dueDate: { lt: now } } }, include: { member: { select: { name: true, batch: true, idAnggota: true } }, period: { select: { name: true, month: true, dueDate: true } }, payments: { include: { income: { select: { voidedAt: true } } } } } }),
     ]);
-    const overdueMembers = dueRows.map((due: Prisma.DuesGetPayload<{
-      payments: {
-        include: {
-          income: {
-            select: { voidedAt: true };
-          };
-        };
-      };
-    }>) => {
+    const overdueMembers = dueRows.map((due) => {
       const paid = due.payments.reduce(
-        (sum: bigint, payment: { income: { voidedAt: Date | null } }) =>
-          sum + (payment.income.voidedAt ? 0n : payment.amount),
-        0n
+        (sum, payment) => sum + (payment.income.voidedAt ? 0n : payment.amount),
+        0n,
       );
       return { member: due.member, period: due.period, amountDue: due.amountDue, paid, remaining: due.amountDue > paid ? due.amountDue - paid : 0n };
-    }).filter((due) => due.remaining > 0n).sort((a: { remaining: bigint }, b: { remaining: bigint }) => Number(b.remaining - a.remaining)).slice(0, 10);
+    }).filter((due) => due.remaining > 0n).sort((a, b) => Number(b.remaining - a.remaining)).slice(0, 10);
     const recentTransactions = [
       ...recentIncomes.map((item) => ({ ...item, kind: "INCOME" as const })),
       ...recentExpenses.map((item) => ({ ...item, kind: "EXPENSE" as const })),

@@ -30,6 +30,10 @@
   --color-ec-border: #E2E8F0;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: #FFFFFF;
   color: #0F172A;
