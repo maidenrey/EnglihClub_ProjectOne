@@ -1,4 +1,4 @@
-﻿import { getAdminSession } from "@/lib/auth";
+import { getAdminSession, resolveOfficerInfo } from "@/lib/auth";
 import { failure, parsePositiveBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
@@ -10,8 +10,14 @@ export async function GET() {
   const session = await getAdminSession();
   if (!session) return failure("UNAUTHORIZED", "Login admin diperlukan.", 401);
   try {
-    const items = await prisma.proposal.findMany({ orderBy: { createdAt: "desc" }, include: { proposer: { select: { id: true, name: true, email: true, role: true } }, reviewer: { select: { id: true, name: true } } } });
-    return success(items);
+    const items = await prisma.proposal.findMany({ orderBy: { createdAt: "desc" } });
+    return success(
+      items.map((item) => ({
+        ...item,
+        proposer: resolveOfficerInfo(item.proposedBy),
+        reviewer: resolveOfficerInfo(item.reviewedBy),
+      })),
+    );
   } catch (error) { return routeError(error); }
 }
 

@@ -1,7 +1,6 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/layout/admin-shell";
-import { getAdminSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { findEnvAdminById, getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +14,8 @@ export default async function AdminLayout({
     redirect("/login");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.sub },
-    select: { id: true, name: true, email: true, role: true, isActive: true },
-  });
-
-  if (!user || !user.isActive) {
+  const user = findEnvAdminById(session.sub);
+  if (!user) {
     redirect("/login");
   }
 

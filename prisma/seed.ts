@@ -1,34 +1,8 @@
-import { PrismaClient, CategoryType, Role } from "@prisma/client";
-import { hash } from "@node-rs/argon2";
+import { PrismaClient, CategoryType } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-function required(name: string) {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Environment variable ${name} wajib diset sebelum seed.`);
-  return value;
-}
-
-async function upsertAdmin(role: Role, nameKey: string, emailKey: string, passwordKey: string) {
-  const name = required(nameKey);
-  const email = required(emailKey).toLowerCase();
-  const password = required(passwordKey);
-  if (password.length < 12) throw new Error(`${passwordKey} harus minimal 12 karakter.`);
-  const passwordHash = await hash(password, { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1 });
-  return prisma.user.upsert({
-    where: { email },
-    update: { name, role, isActive: true },
-    create: { name, email, passwordHash, role },
-  });
-}
-
 async function main() {
-  const treasurerEmail = required("INITIAL_TREASURER_EMAIL").toLowerCase();
-  const bpuEmail = required("INITIAL_BPU_EMAIL").toLowerCase();
-  if (treasurerEmail === bpuEmail) throw new Error("INITIAL_TREASURER_EMAIL dan INITIAL_BPU_EMAIL harus berbeda.");
-  await upsertAdmin("TREASURER", "INITIAL_TREASURER_NAME", "INITIAL_TREASURER_EMAIL", "INITIAL_TREASURER_PASSWORD");
-  await upsertAdmin("BPU", "INITIAL_BPU_NAME", "INITIAL_BPU_EMAIL", "INITIAL_BPU_PASSWORD");
-
   const categories = [
     { name: "Saldo Awal", type: CategoryType.INCOME },
     { name: "Iuran Anggota", type: CategoryType.INCOME },
@@ -38,7 +12,9 @@ async function main() {
     { name: "Pengeluaran Lainnya", type: CategoryType.EXPENSE },
   ];
   for (const category of categories) {
-    const existing = await prisma.category.findFirst({ where: { name: category.name, type: category.type } });
+    const existing = await prisma.category.findFirst({
+      where: { name: category.name, type: category.type },
+    });
     if (!existing) await prisma.category.create({ data: category });
   }
 
@@ -57,8 +33,7 @@ async function main() {
     });
   }
 
-  console.log("Seed selesai: 2 akun admin, 6 kategori, 5 anggota contoh.");
-  console.log("Ganti/hapus data anggota contoh sebelum produksi. Treasurer perlu menyelesaikan setup TOTP pada login pertama.");
+  console.log("Seed selesai: 6 kategori, 5 anggota contoh. Akun admin dibaca langsung dari .env.");
 }
 
 main()

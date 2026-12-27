@@ -1,5 +1,5 @@
-﻿import type { Prisma } from "@prisma/client";
-import { getAdminSession } from "@/lib/auth";
+import type { Prisma } from "@prisma/client";
+import { getAdminSession, resolveOfficerInfo } from "@/lib/auth";
 import { failure, parseSignedBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { getCurrentBalance } from "@/lib/closing-check";
@@ -12,8 +12,13 @@ export async function GET() {
   const session = await getAdminSession();
   if (!session) return failure("UNAUTHORIZED", "Login admin diperlukan.", 401);
   try {
-    const closings = await prisma.periodClosing.findMany({ orderBy: { closedAt: "desc" }, include: { closer: { select: { id: true, name: true } } } });
-    return success(closings);
+    const closings = await prisma.periodClosing.findMany({ orderBy: { closedAt: "desc" } });
+    return success(
+      closings.map((closing) => ({
+        ...closing,
+        closer: resolveOfficerInfo(closing.closedBy),
+      })),
+    );
   } catch (error) { return routeError(error); }
 }
 

@@ -43,30 +43,6 @@ enum ProposalStatus {
   REJECTED
 }
 
-model User {
-  id                 String         @id @default(cuid())
-  name               String
-  email              String         @unique
-  passwordHash       String         @map("password_hash")
-  role               Role
-  totpSecret         String?        @map("totp_secret")
-  totpEnabled        Boolean        @default(false) @map("totp_enabled")
-  isActive           Boolean        @default(true) @map("is_active")
-  lastLoginAt        DateTime?      @map("last_login_at")
-  createdAt          DateTime       @default(now()) @map("created_at")
-  updatedAt          DateTime       @updatedAt @map("updated_at")
-  incomesCreated     Income[]       @relation("IncomeCreator")
-  incomesVoided      Income[]       @relation("IncomeVoider")
-  expensesCreated    Expense[]      @relation("ExpenseCreator")
-  expensesVoided     Expense[]      @relation("ExpenseVoider")
-  proposalsCreated   Proposal[]     @relation("ProposalCreator")
-  proposalsReviewed  Proposal[]     @relation("ProposalReviewer")
-  closings           PeriodClosing[]
-  auditLogs          AuditLog[]
-
-  @@map("users")
-}
-
 model Member {
   id        String       @id @default(cuid())
   idAnggota String       @unique @map("id_anggota")
@@ -124,22 +100,20 @@ model Category {
 }
 
 model Income {
-  id          String         @id @default(cuid())
-  type        IncomeType     @default(INCOME)
-  trxDate     DateTime       @map("trx_date")
+  id          String        @id @default(cuid())
+  type        IncomeType    @default(INCOME)
+  trxDate     DateTime      @map("trx_date")
   amount      BigInt
-  categoryId  String         @map("category_id")
-  method      PaymentMethod  @default(CASH)
-  description String         @db.Text
-  createdBy   String         @map("created_by")
-  voidedAt    DateTime?      @map("voided_at")
-  voidedBy    String?        @map("voided_by")
-  voidReason  String?        @map("void_reason")
-  createdAt   DateTime       @default(now()) @map("created_at")
-  updatedAt   DateTime       @updatedAt @map("updated_at")
-  category    Category       @relation(fields: [categoryId], references: [id])
-  creator     User           @relation("IncomeCreator", fields: [createdBy], references: [id])
-  voider      User?          @relation("IncomeVoider", fields: [voidedBy], references: [id])
+  categoryId  String        @map("category_id")
+  method      PaymentMethod @default(CASH)
+  description String        @db.Text
+  createdBy   String        @map("created_by")
+  voidedAt    DateTime?     @map("voided_at")
+  voidedBy    String?       @map("voided_by")
+  voidReason  String?       @map("void_reason")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  category    Category      @relation(fields: [categoryId], references: [id])
   allocations DuesPayment[]
 
   @@index([trxDate])
@@ -151,7 +125,7 @@ model Expense {
   trxDate      DateTime  @map("trx_date")
   amount       BigInt
   categoryId   String    @map("category_id")
-  description  String   @db.Text
+  description  String    @db.Text
   evidenceUrl  String    @map("evidence_url")
   evidenceMime String    @map("evidence_mime")
   evidenceSize Int       @map("evidence_size")
@@ -162,8 +136,6 @@ model Expense {
   createdAt    DateTime  @default(now()) @map("created_at")
   updatedAt    DateTime  @updatedAt @map("updated_at")
   category     Category  @relation(fields: [categoryId], references: [id])
-  creator      User      @relation("ExpenseCreator", fields: [createdBy], references: [id])
-  voider       User?     @relation("ExpenseVoider", fields: [voidedBy], references: [id])
 
   @@index([trxDate])
   @@map("expenses")
@@ -192,39 +164,35 @@ model Proposal {
   reviewNote  String?        @map("review_note")
   createdAt   DateTime       @default(now()) @map("created_at")
   updatedAt   DateTime       @updatedAt @map("updated_at")
-  proposer    User           @relation("ProposalCreator", fields: [proposedBy], references: [id])
-  reviewer    User?          @relation("ProposalReviewer", fields: [reviewedBy], references: [id])
 
   @@map("proposals")
 }
 
 model PeriodClosing {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   title         String
-  periodStart   DateTime @map("period_start")
-  periodEnd     DateTime @map("period_end")
-  systemBalance BigInt   @map("system_balance")
-  actualBalance BigInt   @map("actual_balance")
+  periodStart   DateTime  @map("period_start")
+  periodEnd     DateTime  @map("period_end")
+  systemBalance BigInt    @map("system_balance")
+  actualBalance BigInt    @map("actual_balance")
   difference    BigInt
-  isRevised     Boolean  @default(false) @map("is_revised")
+  isRevised     Boolean   @default(false) @map("is_revised")
   lastEditedAt  DateTime? @map("last_edited_at")
-  closedBy      String   @map("closed_by")
-  closedAt      DateTime @default(now()) @map("closed_at")
-  closer        User     @relation(fields: [closedBy], references: [id])
+  closedBy      String    @map("closed_by")
+  closedAt      DateTime  @default(now()) @map("closed_at")
 
   @@map("period_closings")
 }
 
 model AuditLog {
-  id        String   @id @default(cuid())
-  userId    String   @map("user_id")
-  action    String
-  entity    String
-  entityId  String   @map("entity_id")
-  beforeJson Json?   @map("before_json")
-  afterJson  Json?   @map("after_json")
-  createdAt DateTime @default(now()) @map("created_at")
-  user      User     @relation(fields: [userId], references: [id])
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  action     String
+  entity     String
+  entityId   String   @map("entity_id")
+  beforeJson Json?    @map("before_json")
+  afterJson  Json?    @map("after_json")
+  createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([entity, entityId])
   @@map("audit_logs")

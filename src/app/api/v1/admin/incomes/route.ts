@@ -1,5 +1,5 @@
-﻿import type { Prisma } from "@prisma/client";
-import { getAdminSession } from "@/lib/auth";
+import type { Prisma } from "@prisma/client";
+import { getAdminSession, resolveOfficerInfo } from "@/lib/auth";
 import { failure, parsePositiveBigInt, routeError, success } from "@/lib/api";
 import { writeAudit } from "@/lib/audit";
 import { markClosingsRevised } from "@/lib/closing-check";
@@ -16,10 +16,19 @@ export async function GET(request: Request) {
     const query = listQuerySchema.safeParse({ page: url.searchParams.get("page"), pageSize: url.searchParams.get("pageSize") });
     if (!query.success) return failure("INVALID_QUERY", "Parameter halaman tidak valid.", 400);
     const [items, total] = await Promise.all([
-      prisma.income.findMany({ orderBy: { trxDate: "desc" }, skip: (query.data.page - 1) * query.data.pageSize, take: query.data.pageSize, include: { category: true, creator: { select: { id: true, name: true } }, voider: { select: { id: true, name: true } }, allocations: { include: { due: { include: { member: { select: { idAnggota: true, name: true } }, period: { select: { month: true, name: true } } } } } } } }),
+      prisma.income.findMany({ orderBy: { trxDate: "desc" }, skip: (query.data.page - 1) * query.data.pageSize, take: query.data.pageSize, include: { category: true, allocations: { include: { due: { include: { member: { select: { idAnggota: true, name: true } }, period: { select: { month: true, name: true } } } } } } } }),
       prisma.income.count(),
     ]);
-    return success({ items, page: query.data.page, pageSize: query.data.pageSize, total });
+    return success({
+      items: items.map((item) => ({
+        ...item,
+        creator: resolveOfficerInfo(item.createdBy),
+        voider: resolveOfficerInfo(item.voidedBy),
+      })),
+      page: query.data.page,
+      pageSize: query.data.pageSize,
+      total,
+    });
   } catch (error) { return routeError(error); }
 }
 
