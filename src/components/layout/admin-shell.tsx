@@ -49,7 +49,7 @@ export function AdminShell({
 
   async function handleLogout() {
     await fetch("/api/v1/auth/logout", { method: "POST" });
-    router.push("/login");
+    router.push("/#portal");
     router.refresh();
   }
 
@@ -78,11 +78,10 @@ export function AdminShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                  active
-                    ? "bg-[#1E3A8A] text-white shadow-sm shadow-blue-950/50"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white"
-                }`}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active
+                  ? "bg-[#1E3A8A] text-white shadow-sm shadow-blue-950/50"
+                  : "text-slate-300 hover:bg-white/10 hover:text-white"
+                  }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span>{item.label}</span>

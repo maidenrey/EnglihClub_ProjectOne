@@ -28,8 +28,8 @@ export async function middleware(request: NextRequest) {
     const validAdmin = await verifyToken(adminToken, "admin");
     if (!validAdmin) {
       const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("next", pathname);
+      url.pathname = "/";
+      url.hash = "portal";
       return NextResponse.redirect(url);
     }
     return NextResponse.next();

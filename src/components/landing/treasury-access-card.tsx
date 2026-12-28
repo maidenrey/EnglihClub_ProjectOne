@@ -125,7 +125,7 @@ export function TreasuryAccessCard() {
   }
 
   return (
-    <div className="rounded-[28px] border border-slate-200/90 bg-slate-50/90 p-6 shadow-inner backdrop-blur-xl sm:p-8">
+    <div className="rounded-[24px] border border-slate-200 bg-slate-50/90 p-6 sm:p-8">
       {/* Mode Switcher Pill */}
       <div className="mb-6 inline-flex w-full rounded-full border border-slate-200 bg-white p-1 shadow-xs">
         <button

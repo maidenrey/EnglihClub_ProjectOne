@@ -100,9 +100,38 @@ body {
 }
 
 .ec-glass-card {
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
+}
+
+
+
+/* Seamless Marquee Loop (pauses on hover) */
+@keyframes ec-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ec-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ec-marquee-left 36s linear infinite;
+  will-change: transform;
+}
+
+.ec-marquee-wrapper:hover .ec-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: 100%;
+  }
 }

@@ -11,12 +11,12 @@ export default async function AdminLayout({
 }) {
   const session = await getAdminSession();
   if (!session) {
-    redirect("/login");
+    redirect("/#portal");
   }
 
   const user = findEnvAdminById(session.sub);
   if (!user) {
-    redirect("/login");
+    redirect("/#portal");
   }
 
   return (
